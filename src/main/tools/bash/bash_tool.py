@@ -3,7 +3,7 @@ from pathlib import Path
 import docker
 import atexit
 
-WORKSPACE = Path("workspace").resolve()
+WORKSPACE = (Path(__file__).resolve().parents[4] / "workspace").resolve()
 WORKSPACE.mkdir(exist_ok=True)
 IMAGE = "harness-sandbox"
 
@@ -36,7 +36,14 @@ def start_container():
     return container
 
 
-container = start_container()
+container = None
+
+
+def _get_container():
+    global container
+    if container is None:
+        container = start_container()
+    return container
 
 
 class RunBash(BaseModel):
@@ -47,7 +54,7 @@ class RunBash(BaseModel):
 def bash(command: str) -> str:
     """Run a shell command and return its output."""
     safe = f"set -o pipefail; ({command}\n) 2>&1 | head -c {MAX_OUTPUT + 1}"
-    res = container.exec_run(["timeout", "-s", "KILL", str(TIMEOUT), "bash", "-c", safe])
+    res = _get_container().exec_run(["timeout", "-s", "KILL", str(TIMEOUT), "bash", "-c", safe])
 
     data = res.output or b""
     output = data[:MAX_OUTPUT].decode(errors="replace")

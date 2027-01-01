@@ -1,7 +1,7 @@
 from openai import OpenAI
 
 class ModelClient:
-    def __init__(self, base_url: str, api_key: str, model: str, max_tokens: int = 512, temperature: float = 0.2, timeout: int = 60):
+    def __init__(self, base_url: str, api_key: str, model: str, max_tokens: int = 4096, temperature: float = 0.2, timeout: int = 60):
         self.client = OpenAI(base_url=base_url, api_key=api_key, timeout=timeout)
         self.model = model
         self.max_tokens = max_tokens

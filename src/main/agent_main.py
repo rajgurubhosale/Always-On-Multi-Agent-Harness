@@ -20,6 +20,7 @@ model = ModelClient(base_url=BASE_URL, api_key=APIKEY, model=MODEL, temperature=
 SYSTEM_PROMPT = """You are a helpful assistant with these tools:
 - read_from_file: use it to read a file in the workspace.
 - write_in_file: use it to create or overwrite a file in the workspace.
+- string_replace: use it to replace an exact string in an existing file in the workspace (prefer this over write_in_file for small edits).
 - bash: use it to run shell commands or Python code in a sandbox.
 
 
@@ -45,58 +46,42 @@ About the sandbox:
 
 
 
-messages = [
-    {"role": "system", "content": SYSTEM_PROMPT},
-]
-
-for i in range(5):
-    print(f"Iteration {i + 1}") 
-
-
-    question = input("Enter your question: ")
-    print("QUestion:",question)
-    messages.append({"role": "user", "content": question})
-
-    reply,m = model.invoke(messages=messages,tools=tools)    
-
-    print(f"1:{reply.model_dump(exclude_none=True)} ")
-    messages.append(reply.model_dump(exclude_none=True)) 
-
-
-    # no tool wanted: final answer
-    if not reply.tool_calls:                           
-        print("Final answer:")
-        print(reply.content)
-        break
+def run_agent(messages: list[dict], max_steps: int = 5) -> str | None:
+    """Run the model/tool loop on messages until a final answer or max_steps."""
+    reply, _ = model.invoke(messages=messages, tools=tools)
+    messages.append(reply.model_dump(exclude_none=True))
 
     steps = 0
-    # agent loop
-
-    while reply.tool_calls and steps < 5:
-
+    while reply.tool_calls and steps < max_steps:
         steps += 1
         for call in reply.tool_calls:
             try:
-                args_class,function = TOOL_REGISTRY.get(call.function.name)
-
+                args_class, function = TOOL_REGISTRY.get(call.function.name, (None, None))
                 if args_class is None or function is None:
                     raise ValueError(f"Unknown tool: {call.function.name}")
-                
                 args = args_class.model_validate_json(call.function.arguments)
-
-          
-                
                 result = function(**args.model_dump())
-                print(f"2: {result}")
             except Exception as e:
                 result = f"Error: {e}"
-                        
+
             messages.append({
                 "role": "tool",
                 "tool_call_id": call.id,
-                "content":str(result),
-            
+                "content": str(result),
             })
 
-        reply,m = model.invoke(messages=messages,tools=tools)  
-        messages.append(reply.model_dump(exclude_none=True))   
+        reply, _ = model.invoke(messages=messages, tools=tools)
+        messages.append(reply.model_dump(exclude_none=True))
+
+    return reply.content
+
+
+if __name__ == "__main__":
+    messages = [{"role": "system", "content": SYSTEM_PROMPT}]
+    for i in range(5):
+        print(f"Iteration {i + 1}")
+        question = input("Enter your question: ")
+        messages.append({"role": "user", "content": question})
+        answer = run_agent(messages)
+        print("Final answer:")
+        print(answer)
