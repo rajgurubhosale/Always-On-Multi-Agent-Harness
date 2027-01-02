@@ -18,6 +18,6 @@ TOOL_REGISTRY = {
 }
 
 tools = [
-    pydantic_function_tool(args_class, name=name)
-    for name, (args_class, _) in TOOL_REGISTRY.items()
+    pydantic_function_tool(TOOL_REGISTRY[name][0], name=name)
+    for name in sorted(TOOL_REGISTRY)
 ]

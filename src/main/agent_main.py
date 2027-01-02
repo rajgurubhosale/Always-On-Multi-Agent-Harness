@@ -28,19 +28,14 @@ Rules:
 - Use a tool whenever the task needs one. Otherwise, answer directly.
 - If a tool returns an error, read it and try again, or explain the problem to the user.
 - Only claim a file was read or written after the tool confirms it.
+- Only claim a command worked after checking its exit code (0 means success).
+- Do not delete files unless the user asks you to.
 - When the task is done, give a short final answer.
 
 About the sandbox:
 - It starts in /sandbox, which is the same folder as the workspace.
 - There is no internet access, so you cannot install packages or download anything.
 - Commands are killed after 30 seconds and long output is cut off.
-
-- Use a tool whenever the task needs one. Otherwise, answer directly.
-- If a tool returns an error, read it and try again, or explain the problem to the user.
-- Only claim a file was read or written after the tool confirms it.
-- Only claim a command worked after checking its exit code (0 means success).
-- Do not delete files unless the user asks you to.
-- When the task is done, give a short final answer.
 """
 
 
